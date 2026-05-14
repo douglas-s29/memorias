@@ -1,0 +1,148 @@
+{% extends 'base/base.html' %}
+{% block title %}Criar Evento — Memórias{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { background: #F5F4F1; }
+  .create-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:80px 24px; }
+  .create-card {
+    background:white; border-radius:24px; padding:56px;
+    max-width:660px; width:100%;
+    border:1px solid rgba(0,0,0,0.06); box-shadow:0 12px 60px rgba(0,0,0,0.08);
+  }
+  .create-header { text-align:center; margin-bottom:48px; }
+  .create-header .badge { margin-bottom:16px; }
+  .create-header h1 { font-family:'Cormorant Garamond',serif; font-size:40px; color:#1A1A1A; font-weight:400; }
+
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .form-group { margin-bottom:24px; }
+  .form-group.full { grid-column:1/-1; }
+  label { display:block; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; }
+  input[type=text], input[type=datetime-local], select, textarea {
+    width:100%; padding:14px 18px;
+    background:var(--champagne-pale); border:1px solid var(--border);
+    border-radius:12px; font-family:var(--font-sans); font-size:15px; font-weight:300;
+    color:#1A1A1A; outline:none; transition:border-color 0.2s;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--champagne); background:white; }
+  textarea { resize:vertical; min-height:100px; }
+  select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23C9A96E' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:40px; }
+
+  /* Type selector */
+  .type-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .type-opt { display:none; }
+  .type-label {
+    display:flex; flex-direction:column; align-items:center; gap:6px; padding:16px 8px;
+    border:1px solid var(--border); border-radius:12px;
+    cursor:pointer; transition:all 0.2s; font-size:12px; color:var(--text-muted);
+    text-align:center;
+  }
+  .type-label span:first-child { font-size:24px; }
+  .type-opt:checked + .type-label {
+    border-color:var(--champagne); background:var(--champagne-pale); color:var(--champagne);
+  }
+
+  .submit-wrap { margin-top:40px; text-align:center; }
+  .btn-submit {
+    padding:18px 56px; background:linear-gradient(135deg,#C9A96E 0%,#B8943E 100%);
+    color:white; font-family:var(--font-sans); font-size:13px; letter-spacing:2px;
+    text-transform:uppercase; border:none; border-radius:100px; cursor:pointer;
+    box-shadow:0 8px 32px rgba(201,169,110,0.4); transition:all 0.3s;
+  }
+  .btn-submit:hover { transform:translateY(-2px); box-shadow:0 12px 40px rgba(201,169,110,0.5); }
+
+  @media (max-width:600px) {
+    .create-card { padding:32px 24px; }
+    .form-row { grid-template-columns:1fr; }
+    .type-grid { grid-template-columns:repeat(3,1fr); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="create-wrap">
+  <div class="create-card">
+    <div class="create-header">
+      <span class="badge">Novo Evento</span>
+      <h1>Crie sua<br><em>Memória</em></h1>
+    </div>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div style="background:#fff3e0;border:1px solid #FFB300;border-radius:10px;padding:12px 16px;margin-bottom:20px;color:#E65100;font-size:13px;">
+      {{ msg }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- Type selector -->
+      <div class="form-group">
+        <label>Tipo de Evento</label>
+        <div class="type-grid">
+          <input type="radio" name="event_type" id="t-casamento" value="casamento" class="type-opt" checked>
+          <label for="t-casamento" class="type-label"><span>💍</span> Casamento</label>
+
+          <input type="radio" name="event_type" id="t-aniversario" value="aniversario" class="type-opt">
+          <label for="t-aniversario" class="type-label"><span>🎂</span> Aniversário</label>
+
+          <input type="radio" name="event_type" id="t-formatura" value="formatura" class="type-opt">
+          <label for="t-formatura" class="type-label"><span>🎓</span> Formatura</label>
+
+          <input type="radio" name="event_type" id="t-corporativo" value="corporativo" class="type-opt">
+          <label for="t-corporativo" class="type-label"><span>🏢</span> Corporativo</label>
+
+          <input type="radio" name="event_type" id="t-outro" value="outro" class="type-opt">
+          <label for="t-outro" class="type-label"><span>🎉</span> Outro</label>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Nome do Evento *</label>
+          <input type="text" name="name" placeholder="Ex: Casamento Ana & Bruno" required>
+        </div>
+
+        <div class="form-group">
+          <label>Data e Hora *</label>
+          <input type="datetime-local" name="date" required>
+        </div>
+
+        <div class="form-group">
+          <label>Local</label>
+          <input type="text" name="venue" placeholder="Ex: Espaço Vista Jardins">
+        </div>
+
+        <div class="form-group full">
+          <label>Descrição (opcional)</label>
+          <textarea name="description" placeholder="Uma breve descrição do evento..."></textarea>
+        </div>
+
+        <div class="form-group full">
+          <label>Mensagem para os Convidados</label>
+          <input type="text" name="custom_message"
+                 placeholder="Querido convidado, compartilhe seus momentos especiais conosco! 💛"
+                 value="Querido convidado, compartilhe seus momentos especiais conosco! 💛">
+        </div>
+
+        <div class="form-group full">
+          <label>URL da Foto de Capa (opcional)</label>
+          <input type="text" name="cover_image_url" placeholder="https://... ou deixe em branco">
+        </div>
+      </div>
+
+      <div class="submit-wrap">
+        <button type="submit" class="btn-submit">
+          <i class="ti ti-sparkles"></i> Criar Evento
+        </button>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:16px;">
+          O QR Code será gerado automaticamente após a criação
+        </p>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

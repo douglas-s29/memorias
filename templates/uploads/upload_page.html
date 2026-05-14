@@ -1,0 +1,412 @@
+{% extends 'base/base.html' %}
+{% block title %}Enviar Fotos — {{ event.name }}{% endblock %}
+{% load static %}
+
+{% block extra_head %}
+{% with hide_nav=True %}{% endwith %}
+<style>
+  body { background: #0D0D0D; min-height: 100vh; }
+
+  .upload-page {
+    min-height: 100vh; display: flex; flex-direction: column;
+    max-width: 680px; margin: 0 auto; padding: 0;
+  }
+
+  /* Header */
+  .upload-header {
+    padding: 24px 24px 20px;
+    border-bottom: 1px solid rgba(201,169,110,0.15);
+    display: flex; align-items: center; gap: 16px;
+  }
+  .upload-header-back {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    color: white; text-decoration: none; font-size: 18px;
+    transition: background 0.2s;
+  }
+  .upload-header-back:hover { background: rgba(255,255,255,0.12); }
+  .upload-header-info { flex: 1; }
+  .upload-header-event {
+    font-family: var(--font-serif); font-size: 20px; color: white; font-weight: 400;
+  }
+  .upload-header-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+  /* Message card */
+  .upload-message {
+    margin: 24px; padding: 20px 24px;
+    background: rgba(201,169,110,0.08); border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 16px;
+  }
+  .upload-message p {
+    font-family: var(--font-serif); font-size: 17px; font-style: italic;
+    color: rgba(255,255,255,0.6); line-height: 1.6; margin: 0;
+  }
+
+  /* Identity form */
+  .upload-identity { margin: 0 24px 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(255,255,255,0.4); margin-bottom: 8px;
+  }
+  .form-input {
+    width: 100%; padding: 14px 18px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+    color: white; font-family: var(--font-sans); font-size: 15px; font-weight: 300;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-input::placeholder { color: rgba(255,255,255,0.2); }
+  .form-input:focus { border-color: rgba(201,169,110,0.5); }
+
+  /* Category select */
+  .category-select {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;
+    padding: 0 24px;
+  }
+  .category-btn {
+    padding: 8px 16px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 100px;
+    color: rgba(255,255,255,0.5); font-size: 12px; font-family: var(--font-sans);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .category-btn.active {
+    background: rgba(201,169,110,0.15); border-color: rgba(201,169,110,0.4);
+    color: var(--champagne);
+  }
+
+  /* Drop zone */
+  .drop-zone {
+    margin: 0 24px; border: 2px dashed rgba(201,169,110,0.3);
+    border-radius: 20px; padding: 48px 24px;
+    text-align: center; cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: rgba(201,169,110,0.7);
+    background: rgba(201,169,110,0.05);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.3);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+    font-size: 28px; color: var(--champagne);
+  }
+  .drop-title { font-family: var(--font-serif); font-size: 22px; color: white; margin-bottom: 8px; }
+  .drop-sub { font-size: 13px; color: rgba(255,255,255,0.35); }
+  .drop-sub strong { color: var(--champagne); }
+  .drop-formats { font-size: 11px; color: rgba(255,255,255,0.2); margin-top: 12px; letter-spacing: 1px; }
+
+  /* Preview grid */
+  .preview-section { padding: 24px; display: none; }
+  .preview-section.has-files { display: block; }
+  .preview-title { font-size: 12px; letter-spacing: 2px; color: rgba(255,255,255,0.4); text-transform: uppercase; margin-bottom: 16px; }
+  .preview-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .preview-item {
+    aspect-ratio: 1; border-radius: 12px; overflow: hidden;
+    position: relative; background: rgba(255,255,255,0.06);
+  }
+  .preview-item img {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  .preview-item-remove {
+    position: absolute; top: 6px; right: 6px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(0,0,0,0.7); border: none; cursor: pointer;
+    color: white; font-size: 12px; display: flex; align-items: center; justify-content: center;
+  }
+  .preview-video {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    background: rgba(201,169,110,0.1); color: var(--champagne); font-size: 28px;
+  }
+
+  /* Progress */
+  .upload-progress { padding: 0 24px; display: none; }
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.08); border-radius: 100px; height: 4px; overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, #C9A96E, #E8C88A);
+    border-radius: 100px; transition: width 0.3s; width: 0%;
+  }
+  .progress-text { font-size: 12px; color: rgba(255,255,255,0.4); text-align: center; }
+
+  /* Submit button */
+  .upload-submit { padding: 24px; }
+  .btn-upload {
+    width: 100%; padding: 18px; border-radius: 16px;
+    background: linear-gradient(135deg, #C9A96E 0%, #B8943E 100%);
+    color: white; font-family: var(--font-sans); font-size: 14px;
+    font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
+    border: none; cursor: pointer;
+    box-shadow: 0 8px 32px rgba(201,169,110,0.4);
+    transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-upload:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,169,110,0.5); }
+  .btn-upload:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Success state */
+  .upload-success {
+    display: none; margin: 24px; text-align: center;
+    padding: 48px 32px; border-radius: 20px;
+    background: rgba(201,169,110,0.08); border: 1px solid rgba(201,169,110,0.2);
+  }
+  .success-icon {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(201,169,110,0.15); border: 2px solid var(--champagne);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: var(--champagne);
+    margin: 0 auto 24px;
+  }
+  .success-title { font-family: var(--font-serif); font-size: 32px; color: white; margin-bottom: 12px; }
+  .success-sub { color: rgba(255,255,255,0.5); margin-bottom: 32px; }
+  .success-actions { display: flex; flex-direction: column; gap: 12px; }
+
+  @media (max-width: 480px) {
+    .preview-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% with hide_nav=True %}{% endwith %}
+
+<div class="upload-page">
+  <!-- Header -->
+  <div class="upload-header">
+    <a href="/e/{{ event.slug }}/" class="upload-header-back">
+      <i class="ti ti-arrow-left"></i>
+    </a>
+    <div class="upload-header-info">
+      <div class="upload-header-event">{{ event.name }}</div>
+      <div class="upload-header-sub">
+        <i class="ti ti-camera"></i> Compartilhar Fotos & Vídeos
+      </div>
+    </div>
+    <div style="color:var(--champagne); font-size:20px;">💛</div>
+  </div>
+
+  <!-- Message -->
+  {% if event.custom_message %}
+  <div class="upload-message">
+    <p>"{{ event.custom_message }}"</p>
+  </div>
+  {% endif %}
+
+  <!-- Main form -->
+  <div id="upload-form">
+    <!-- Identity -->
+    <div class="upload-identity">
+      <div class="form-group">
+        <label class="form-label">Seu Nome (opcional)</label>
+        <input type="text" id="uploader-name" class="form-input" placeholder="Como você se chama?">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mensagem carinhosa (opcional)</label>
+        <input type="text" id="uploader-message" class="form-input" placeholder="Uma mensagem especial...">
+      </div>
+    </div>
+
+    <!-- Category -->
+    <div style="padding: 0 24px 8px;"><span class="form-label">Momento</span></div>
+    <div class="category-select">
+      <button class="category-btn active" data-category="geral">📸 Geral</button>
+      <button class="category-btn" data-category="cerimonia">💍 Cerimônia</button>
+      <button class="category-btn" data-category="festa">🎉 Festa</button>
+      <button class="category-btn" data-category="making_of">💄 Making Of</button>
+      <button class="category-btn" data-category="pista">🕺 Pista</button>
+    </div>
+
+    <!-- Drop Zone -->
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" multiple
+             accept="image/*,video/*" capture="environment">
+      <div class="drop-icon"><i class="ti ti-cloud-upload"></i></div>
+      <h3 class="drop-title">Toque para adicionar</h3>
+      <p class="drop-sub">ou <strong>arraste suas fotos aqui</strong></p>
+      <p class="drop-formats">JPG · PNG · HEIC · MP4 · MOV</p>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-section" id="preview-section">
+      <p class="preview-title" id="preview-count">0 arquivos selecionados</p>
+      <div class="preview-grid" id="preview-grid"></div>
+    </div>
+
+    <!-- Progress -->
+    <div class="upload-progress" id="progress-area">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <p class="progress-text" id="progress-text">Enviando...</p>
+    </div>
+
+    <!-- Submit -->
+    <div class="upload-submit">
+      <button class="btn-upload" id="submit-btn" disabled>
+        <i class="ti ti-send"></i>
+        Enviar Minhas Fotos
+      </button>
+    </div>
+  </div>
+
+  <!-- Success -->
+  <div class="upload-success" id="success-area">
+    <div class="success-icon"><i class="ti ti-heart"></i></div>
+    <h2 class="success-title">Obrigado!</h2>
+    <p class="success-sub">Suas fotos foram enviadas com sucesso e já fazem parte desta memória especial 💛</p>
+    <div class="success-actions">
+      <a href="/galeria/{{ event.slug }}/" class="btn btn-gold" style="justify-content:center;">
+        <i class="ti ti-photo"></i> Ver Galeria
+      </a>
+      <button class="btn btn-outline" id="send-more-btn" style="justify-content:center;">
+        <i class="ti ti-plus"></i> Enviar Mais Fotos
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const previewSection = document.getElementById('preview-section');
+const previewGrid = document.getElementById('preview-grid');
+const previewCount = document.getElementById('preview-count');
+const submitBtn = document.getElementById('submit-btn');
+const progressArea = document.getElementById('progress-area');
+const progressBar = document.getElementById('progress-bar');
+const progressText = document.getElementById('progress-text');
+const successArea = document.getElementById('success-area');
+const uploadForm = document.getElementById('upload-form');
+
+let selectedFiles = [];
+let selectedCategory = 'geral';
+
+// Category selection
+document.querySelectorAll('.category-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCategory = btn.dataset.category;
+  });
+});
+
+// Drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  addFiles(Array.from(e.dataTransfer.files));
+});
+fileInput.addEventListener('change', () => addFiles(Array.from(fileInput.files)));
+
+function addFiles(files) {
+  files.forEach(file => {
+    if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+      selectedFiles.push(file);
+    }
+  });
+  renderPreviews();
+}
+
+function renderPreviews() {
+  previewGrid.innerHTML = '';
+  selectedFiles.forEach((file, idx) => {
+    const item = document.createElement('div');
+    item.className = 'preview-item';
+
+    if (file.type.startsWith('video')) {
+      item.innerHTML = `<div class="preview-video"><i class="ti ti-player-play"></i></div>`;
+    } else {
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      item.appendChild(img);
+    }
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'preview-item-remove';
+    removeBtn.innerHTML = '<i class="ti ti-x"></i>';
+    removeBtn.onclick = (e) => { e.stopPropagation(); selectedFiles.splice(idx, 1); renderPreviews(); };
+    item.appendChild(removeBtn);
+    previewGrid.appendChild(item);
+  });
+
+  const count = selectedFiles.length;
+  previewCount.textContent = `${count} ${count === 1 ? 'arquivo selecionado' : 'arquivos selecionados'}`;
+  previewSection.classList.toggle('has-files', count > 0);
+  submitBtn.disabled = count === 0;
+}
+
+// Upload
+submitBtn.addEventListener('click', async () => {
+  if (!selectedFiles.length) return;
+
+  submitBtn.disabled = true;
+  progressArea.style.display = 'block';
+
+  const formData = new FormData();
+  selectedFiles.forEach(file => formData.append('files', file));
+  formData.append('uploader_name', document.getElementById('uploader-name').value);
+  formData.append('uploader_message', document.getElementById('uploader-message').value);
+  formData.append('category', selectedCategory);
+
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/upload/{{ event.slug }}/enviar/');
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        progressBar.style.width = pct + '%';
+        progressText.textContent = `Enviando... ${pct}%`;
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 200) {
+        const data = JSON.parse(xhr.responseText);
+        progressBar.style.width = '100%';
+        progressText.textContent = `${data.total} ${data.total === 1 ? 'foto enviada' : 'fotos enviadas'} com sucesso!`;
+        setTimeout(() => {
+          uploadForm.style.display = 'none';
+          successArea.style.display = 'block';
+        }, 800);
+      } else {
+        showToast('Erro ao enviar. Tente novamente.', 'error');
+        submitBtn.disabled = false;
+      }
+    };
+
+    xhr.onerror = () => {
+      showToast('Erro de conexão. Tente novamente.', 'error');
+      submitBtn.disabled = false;
+    };
+
+    xhr.send(formData);
+  } catch (err) {
+    showToast('Erro inesperado: ' + err.message, 'error');
+    submitBtn.disabled = false;
+  }
+});
+
+// Send more
+document.getElementById('send-more-btn').addEventListener('click', () => {
+  selectedFiles = [];
+  previewGrid.innerHTML = '';
+  previewSection.classList.remove('has-files');
+  progressArea.style.display = 'none';
+  progressBar.style.width = '0';
+  submitBtn.disabled = true;
+  successArea.style.display = 'none';
+  uploadForm.style.display = 'block';
+});
+</script>
+{% endblock %}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Memórias</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css">
+  <style>
+    :root {
+      --champagne: #C9A96E; --champagne-light: #E8D5B0; --champagne-pale: #F7F0E3;
+      --obsidian: #0D0D0D; --text-primary: #1A1A1A; --text-secondary: #5A5A5A; --text-muted: #9A9A9A;
+      --border: rgba(201,169,110,0.2); --border-strong: rgba(201,169,110,0.5);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Jost', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); font-weight: 300; background: #F5F4F1; color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 240px; flex-shrink: 0; background: #0D0D0D;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      border-right: 1px solid rgba(201,169,110,0.08);
+    }
+    .sidebar-logo {
+      padding: 26px 26px 22px; font-family: var(--font-serif); font-size: 22px;
+      color: white; border-bottom: 1px solid rgba(201,169,110,0.1);
+      margin-bottom: 12px; text-decoration: none; display: block;
+    }
+    .sidebar-logo span { color: var(--champagne); }
+    .sidebar-nav { list-style: none; flex: 1; overflow-y: auto; padding-bottom: 8px; }
+    .sidebar-nav li a {
+      display: flex; align-items: center; gap: 11px; padding: 11px 26px;
+      font-size: 13px; color: rgba(255,255,255,0.4); text-decoration: none;
+      transition: all 0.18s; border-left: 2px solid transparent;
+    }
+    .sidebar-nav li a:hover { color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.04); }
+    .sidebar-nav li a.active { color: var(--champagne); border-left-color: var(--champagne); background: rgba(201,169,110,0.07); }
+    .sidebar-nav li a i { font-size: 16px; flex-shrink: 0; }
+    .nav-divider { height: 1px; background: rgba(255,255,255,0.05); margin: 10px 0; }
+    .nav-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,0.18); padding: 12px 26px 4px; }
+    .sidebar-user {
+      padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .s-avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(201,169,110,0.2); border: 1px solid rgba(201,169,110,0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-serif); font-size: 14px; color: var(--champagne);
+    }
+    .s-info { flex: 1; min-width: 0; }
+    .s-name { font-size: 12px; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .s-plan { font-size: 10px; color: rgba(255,255,255,0.28); }
+    .s-logout { color: rgba(255,255,255,0.22); font-size: 15px; text-decoration: none; flex-shrink: 0; }
+    .s-logout:hover { color: rgba(255,255,255,0.55); }
+
+    /* MAIN */
+    .main { margin-left: 240px; flex: 1; padding: 44px; }
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 36px; flex-wrap: wrap; }
+    .page-header h1 { font-family: var(--font-serif); font-size: 32px; color: #1A1A1A; font-weight: 400; }
+    .page-header p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-sans); font-weight: 500; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; padding: 11px 24px; border-radius: 100px; cursor: pointer; border: none; transition: all 0.25s; }
+    .btn-gold { background: linear-gradient(135deg, #C9A96E, #B8943E); color: white; box-shadow: 0 4px 18px rgba(201,169,110,0.35); }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(201,169,110,0.5); }
+    .btn-sm { padding: 8px 16px; }
+    .btn-ghost { background: transparent; color: var(--champagne); border: 1px solid var(--border-strong); }
+    .btn-ghost:hover { background: var(--champagne-pale); }
+
+    /* Metrics */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .metric { background: white; border-radius: 14px; padding: 22px 18px; border: 1px solid rgba(0,0,0,0.055); }
+    .metric-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--champagne-pale); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--champagne); margin-bottom: 14px; }
+    .metric-num { font-family: var(--font-serif); font-size: 36px; font-weight: 300; color: #1A1A1A; line-height: 1; }
+    .metric-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
+
+    /* Plan */
+    .plan-banner { background: #0D0D0D; border-radius: 14px; padding: 22px 26px; display: flex; align-items: center; gap: 18px; margin-bottom: 28px; border: 1px solid rgba(201,169,110,0.15); }
+    .pb-icon { font-size: 26px; }
+    .pb-text { flex: 1; }
+    .pb-text h3 { font-family: var(--font-serif); font-size: 19px; color: white; margin-bottom: 2px; }
+    .pb-text p { font-size: 12px; color: rgba(255,255,255,0.32); }
+
+    /* Events list */
+    .section-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-title { font-size: 16px; font-weight: 500; color: #1A1A1A; }
+    .events-list { display: flex; flex-direction: column; gap: 9px; }
+    .event-row {
+      background: white; border-radius: 13px; padding: 16px 20px;
+      border: 1px solid rgba(0,0,0,0.055); display: flex; align-items: center; gap: 16px;
+      text-decoration: none; transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .event-row:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.08); transform: translateY(-1px); }
+    .er-cover { width: 48px; height: 48px; border-radius: 11px; background: linear-gradient(135deg, var(--champagne-pale), var(--champagne-light)); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .er-info { flex: 1; min-width: 0; }
+    .er-name { font-size: 14px; font-weight: 500; color: #1A1A1A; margin-bottom: 2px; }
+    .er-meta { font-size: 11px; color: var(--text-muted); }
+    .er-stats { display: flex; gap: 22px; flex-shrink: 0; }
+    .er-stat { text-align: right; }
+    .er-stat-num { font-family: var(--font-serif); font-size: 19px; color: #1A1A1A; }
+    .er-stat-lbl { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .er-status { padding: 3px 10px; border-radius: 100px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; flex-shrink: 0; }
+    .s-ativo { background: rgba(76,175,80,0.1); color: #2e7d32; border: 1px solid rgba(76,175,80,0.22); }
+    .s-rascunho { background: rgba(158,158,158,0.1); color: #616161; border: 1px solid rgba(0,0,0,0.08); }
+
+    /* Quick links */
+    .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 36px; }
+    .quick-card {
+      background: white; border-radius: 13px; padding: 18px; border: 1px solid rgba(0,0,0,0.055);
+      text-decoration: none; display: flex; gap: 12px; align-items: center;
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .quick-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); transform: translateY(-1px); }
+    .quick-icon { font-size: 19px; color: var(--champagne); flex-shrink: 0; }
+    .quick-title { font-size: 13px; font-weight: 500; color: #1A1A1A; margin-bottom: 2px; }
+    .quick-sub { font-size: 11px; color: var(--text-muted); }
+
+    .empty-events { background: white; border-radius: 14px; padding: 52px; text-align: center; border: 2px dashed rgba(0,0,0,0.07); }
+    .empty-icon { font-size: 40px; margin-bottom: 14px; opacity: 0.3; }
+    .empty-events h3 { font-size: 19px; margin-bottom: 7px; color: #1A1A1A; }
+    .empty-events p { color: var(--text-muted); margin-bottom: 22px; font-size: 13px; }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 22px; }
+      .er-stats { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <a href="/" class="sidebar-logo">Memórias<span>✦</span></a>
+    <ul class="sidebar-nav">
+      <li><a href="/dashboard/" class="active"><i class="ti ti-layout-dashboard"></i> Dashboard</a></li>
+      <li><a href="/dashboard/criar-evento/"><i class="ti ti-circle-plus"></i> Novo Evento</a></li>
+
+      {% if events %}
+      <div class="nav-divider"></div>
+      <div class="nav-label">Meus Eventos</div>
+      {% for event in events %}
+      <li>
+        <a href="/dashboard/evento/{{ event.slug }}/">
+          <i class="ti ti-calendar-event"></i>
+          {{ event.name|truncatechars:20 }}
+        </a>
+      </li>
+      {% endfor %}
+      {% endif %}
+
+      <div class="nav-divider"></div>
+      <div class="nav-label">Acesso Rápido</div>
+      {% for event in events %}
+      <li><a href="/galeria/{{ event.slug }}/"><i class="ti ti-photo"></i> Ver Galeria</a></li>
+      <li><a href="/upload/{{ event.slug }}/"><i class="ti ti-camera"></i> Upload Convidados</a></li>
+      <li><a href="/galeria/{{ event.slug }}/slideshow/" target="_blank"><i class="ti ti-device-tv"></i> Slideshow TV</a></li>
+      <li><a href="/e/{{ event.slug }}/qrcode/"><i class="ti ti-qrcode"></i> Baixar QR Code</a></li>
+      {% endfor %}
+
+      <div class="nav-divider"></div>
+      <li><a href="/admin/" target="_blank"><i class="ti ti-shield"></i> Admin Django</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="s-avatar">{{ request.user.first_name|first|default:request.user.username|first|upper }}</div>
+      <div class="s-info">
+        <div class="s-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="s-plan">Plano {{ plan.get_plan_type_display|default:"Básico" }}</div>
+      </div>
+      <a href="/accounts/logout/" class="s-logout" title="Sair"><i class="ti ti-logout"></i></a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1>Olá, {{ request.user.first_name|default:request.user.username }} ✦</h1>
+        <p>Gerencie seus eventos e acompanhe suas memórias</p>
+      </div>
+      <a href="/dashboard/criar-evento/" class="btn btn-gold">
+        <i class="ti ti-plus"></i> Novo Evento
+      </a>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-icon"><i class="ti ti-calendar-event"></i></div>
+        <div class="metric-num">{{ events.count }}</div>
+        <div class="metric-label">Eventos</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon"><i class="ti ti-photo"></i></div>
+        <div class="metric-num">{{ total_media }}</div>
+        <div class="metric-label">Fotos & Vídeos</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon"><i class="ti ti-database"></i></div>
+        <div class="metric-num">{{ total_storage_gb }}GB</div>
+        <div class="metric-label">Armazenamento</div>
+      </div>
+      <div class="metric">
+        <div class="metric-icon"><i class="ti ti-users"></i></div>
+        <div class="metric-num">—</div>
+        <div class="metric-label">Convidados</div>
+      </div>
+    </div>
+
+    {% if plan %}
+    <div class="plan-banner">
+      <div class="pb-icon">✦</div>
+      <div class="pb-text">
+        <h3>Plano {{ plan.get_plan_type_display }}</h3>
+        <p>{{ plan.max_events }} eventos · {{ plan.max_storage_gb }}GB de armazenamento</p>
+      </div>
+      <a href="#" class="btn btn-gold btn-sm">Fazer Upgrade</a>
+    </div>
+    {% endif %}
+
+    <div class="section-hdr">
+      <div class="section-title">Seus Eventos</div>
+      <a href="/dashboard/criar-evento/" class="btn btn-ghost btn-sm"><i class="ti ti-plus"></i> Criar</a>
+    </div>
+
+    <div class="events-list">
+      {% for event in events %}
+      <a href="/dashboard/evento/{{ event.slug }}/" class="event-row">
+        <div class="er-cover">
+          {% if event.event_type == 'casamento' %}💍
+          {% elif event.event_type == 'aniversario' %}🎂
+          {% elif event.event_type == 'formatura' %}🎓
+          {% else %}🎉{% endif %}
+        </div>
+        <div class="er-info">
+          <div class="er-name">{{ event.name }}</div>
+          <div class="er-meta">{{ event.date|date:"d/m/Y" }} · {{ event.get_event_type_display }}{% if event.venue %} · {{ event.venue }}{% endif %}</div>
+        </div>
+        <div class="er-stats">
+          <div class="er-stat">
+            <div class="er-stat-num">{{ event.approved_media_count }}</div>
+            <div class="er-stat-lbl">Fotos</div>
+          </div>
+          <div class="er-stat">
+            <div class="er-stat-num">{{ event.total_storage_mb }}MB</div>
+            <div class="er-stat-lbl">Espaço</div>
+          </div>
+        </div>
+        <span class="er-status s-{{ event.status }}">{{ event.get_status_display }}</span>
+      </a>
+      {% empty %}
+      <div class="empty-events">
+        <div class="empty-icon">📸</div>
+        <h3>Nenhum evento ainda</h3>
+        <p>Crie seu primeiro evento e comece a coletar memórias incríveis</p>
+        <a href="/dashboard/criar-evento/" class="btn btn-gold"><i class="ti ti-sparkles"></i> Criar Primeiro Evento</a>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Quick access cards -->
+    {% if events %}
+    <div class="quick-grid">
+      {% for event in events %}
+      <a href="/e/{{ event.slug }}/" class="quick-card">
+        <i class="ti ti-external-link quick-icon"></i>
+        <div><div class="quick-title">Página do Evento</div><div class="quick-sub">{{ event.name }}</div></div>
+      </a>
+      <a href="/upload/{{ event.slug }}/" class="quick-card">
+        <i class="ti ti-camera quick-icon"></i>
+        <div><div class="quick-title">Link para Convidados</div><div class="quick-sub">Enviar fotos sem login</div></div>
+      </a>
+      <a href="/galeria/{{ event.slug }}/" class="quick-card">
+        <i class="ti ti-photo quick-icon"></i>
+        <div><div class="quick-title">Galeria ao Vivo</div><div class="quick-sub">Ver todas as fotos</div></div>
+      </a>
+      <a href="/e/{{ event.slug }}/qrcode/" class="quick-card">
+        <i class="ti ti-qrcode quick-icon"></i>
+        <div><div class="quick-title">Baixar QR Code</div><div class="quick-sub">Imprimir para o evento</div></div>
+      </a>
+      <a href="/galeria/{{ event.slug }}/slideshow/" target="_blank" class="quick-card">
+        <i class="ti ti-device-tv quick-icon"></i>
+        <div><div class="quick-title">Slideshow TV</div><div class="quick-sub">Projetar no evento</div></div>
+      </a>
+      <a href="/dashboard/evento/{{ event.slug }}/" class="quick-card">
+        <i class="ti ti-settings quick-icon"></i>
+        <div><div class="quick-title">Gerenciar Mídias</div><div class="quick-sub">Aprovar / excluir fotos</div></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+</body>
+</html>

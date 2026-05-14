@@ -1,0 +1,255 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ event.name }} — Memórias{% endblock %}
+{% block description %}{{ event.description|default:"Compartilhe seus momentos especiais" }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { background: #0D0D0D; }
+
+  .event-hero {
+    min-height: 100vh; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; overflow: hidden;
+  }
+
+  .event-cover {
+    position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(160deg, #1a1a2e 0%, #0d0d0d 100%);
+  }
+  .event-cover img {
+    width: 100%; height: 100%; object-fit: cover; opacity: 0.3;
+    filter: saturate(0.6);
+  }
+  .event-cover-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.85) 100%);
+  }
+
+  /* Particles/sparkles */
+  .sparkle { position: absolute; pointer-events: none; }
+  .sparkle::before { content: '✦'; color: rgba(201,169,110,0.4); font-size: 14px; }
+
+  .event-content { position: relative; z-index: 1; padding: 100px 24px 60px; max-width: 800px; }
+
+  .event-type-badge {
+    font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--champagne); margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+  }
+  .event-type-badge::before, .event-type-badge::after {
+    content: ''; width: 30px; height: 1px; background: rgba(201,169,110,0.4);
+  }
+
+  .event-title {
+    font-family: var(--font-serif); font-weight: 300;
+    font-size: clamp(44px, 9vw, 96px); line-height: 1.0;
+    color: white; margin-bottom: 16px;
+  }
+
+  .event-date {
+    font-size: 15px; color: rgba(255,255,255,0.5); margin-bottom: 48px;
+    letter-spacing: 1px;
+  }
+
+  /* Countdown */
+  .countdown {
+    display: flex; gap: 24px; justify-content: center;
+    margin-bottom: 56px; flex-wrap: wrap;
+  }
+  .countdown-item {
+    text-align: center;
+    padding: 20px 28px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    min-width: 90px;
+  }
+  .countdown-num {
+    font-family: var(--font-serif); font-size: 48px; font-weight: 300;
+    color: white; line-height: 1; display: block; margin-bottom: 6px;
+  }
+  .countdown-label {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(201,169,110,0.7);
+  }
+
+  /* Action buttons */
+  .event-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* Message */
+  .event-message {
+    position: relative; z-index: 1;
+    margin: 0 24px 60px;
+    max-width: 600px; margin-left: auto; margin-right: auto;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(201,169,110,0.15);
+    border-radius: 20px; padding: 32px 40px;
+    text-align: center; backdrop-filter: blur(10px);
+  }
+  .event-message p {
+    font-family: var(--font-serif); font-size: 20px; font-style: italic;
+    color: rgba(255,255,255,0.7); line-height: 1.6;
+  }
+  .message-from { font-size: 12px; color: var(--champagne); letter-spacing: 2px; margin-top: 16px; }
+
+  /* Stats bar */
+  .event-stats {
+    position: relative; z-index: 1;
+    display: flex; gap: 0; justify-content: center;
+    border-top: 1px solid rgba(201,169,110,0.15);
+    padding: 40px 24px;
+  }
+  .stat-item {
+    padding: 0 40px; text-align: center;
+    border-right: 1px solid rgba(201,169,110,0.15);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: var(--font-serif); font-size: 36px; color: white; font-weight: 300;
+  }
+  .stat-label { font-size: 11px; color: rgba(255,255,255,0.4); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* Preview strip */
+  .preview-strip {
+    position: relative; z-index: 1;
+    padding: 0 24px 80px;
+    max-width: 1000px; margin: 0 auto;
+  }
+  .preview-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    border-radius: 12px; overflow: hidden;
+  }
+  .preview-item {
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: rgba(255,255,255,0.2);
+    transition: opacity 0.3s;
+  }
+  .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+  .preview-item:hover { opacity: 0.85; }
+
+  @media (max-width: 600px) {
+    .countdown-item { padding: 16px 18px; min-width: 70px; }
+    .countdown-num { font-size: 36px; }
+    .stat-item { padding: 0 20px; }
+    .preview-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="event-hero">
+  <div class="event-cover">
+    {% if event.cover_image_url %}
+    <img src="{{ event.cover_image_url }}" alt="{{ event.name }}">
+    {% endif %}
+    <div class="event-cover-overlay"></div>
+  </div>
+
+  <!-- Sparkles -->
+  <div class="sparkle" style="top:15%;left:10%;animation:fadeIn 2s ease infinite alternate;"></div>
+  <div class="sparkle" style="top:25%;right:15%;animation:fadeIn 3s ease 1s infinite alternate;"></div>
+  <div class="sparkle" style="top:60%;left:20%;animation:fadeIn 2.5s ease 0.5s infinite alternate;"></div>
+  <div class="sparkle" style="top:70%;right:10%;animation:fadeIn 3s ease 1.5s infinite alternate;"></div>
+
+  <div class="event-content">
+    <div class="event-type-badge animate-in">{{ event.get_event_type_display }}</div>
+    <h1 class="event-title animate-in delay-1">{{ event.name }}</h1>
+    <p class="event-date animate-in delay-2">
+      <i class="ti ti-calendar"></i>
+      {{ event.date|date:"d \d\e F \d\e Y" }}
+      {% if event.venue %} · {{ event.venue }}{% endif %}
+    </p>
+
+    {% if event.is_upcoming %}
+    <!-- Countdown -->
+    <div class="countdown animate-in delay-3" id="countdown"
+         data-date="{{ event.date|date:'Y-m-d\TH:i:s' }}">
+      <div class="countdown-item"><span class="countdown-num" id="cd-days">--</span><span class="countdown-label">Dias</span></div>
+      <div class="countdown-item"><span class="countdown-num" id="cd-hours">--</span><span class="countdown-label">Horas</span></div>
+      <div class="countdown-item"><span class="countdown-num" id="cd-min">--</span><span class="countdown-label">Min</span></div>
+      <div class="countdown-item"><span class="countdown-num" id="cd-sec">--</span><span class="countdown-label">Seg</span></div>
+    </div>
+    {% endif %}
+
+    <div class="event-actions animate-in delay-4">
+      <a href="/upload/{{ event.slug }}/" class="btn btn-gold">
+        <i class="ti ti-camera"></i> Enviar Fotos
+      </a>
+      <a href="/galeria/{{ event.slug }}/" class="btn" style="background:rgba(255,255,255,0.08);color:white;border:1px solid rgba(255,255,255,0.2);">
+        <i class="ti ti-photo"></i> Ver Galeria
+      </a>
+    </div>
+  </div>
+
+  {% if event.custom_message %}
+  <div class="event-message">
+    <p>"{{ event.custom_message }}"</p>
+    <p class="message-from">— {{ event.name }}</p>
+  </div>
+  {% endif %}
+
+  <!-- Stats -->
+  <div class="event-stats">
+    <div class="stat-item">
+      <div class="stat-num">{{ total_photos }}</div>
+      <div class="stat-label">Fotos</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">{{ total_videos }}</div>
+      <div class="stat-label">Vídeos</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">{{ event.approved_media_count }}</div>
+      <div class="stat-label">Memórias</div>
+    </div>
+  </div>
+
+  <!-- Preview strip -->
+  {% if recent_media %}
+  <div class="preview-strip">
+    <div class="preview-grid">
+      {% for media in recent_media %}
+      <div class="preview-item">
+        {% if media.thumb_url %}
+        <img src="{{ media.thumb_url }}" alt="Momento">
+        {% else %}
+        <i class="ti ti-photo"></i>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+// Countdown timer
+const countdownEl = document.getElementById('countdown');
+if (countdownEl) {
+  const targetDate = new Date(countdownEl.dataset.date);
+
+  function updateCountdown() {
+    const now = new Date();
+    const diff = targetDate - now;
+    if (diff <= 0) { countdownEl.style.display = 'none'; return; }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+    document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+    document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+    document.getElementById('cd-min').textContent = String(minutes).padStart(2, '0');
+    document.getElementById('cd-sec').textContent = String(seconds).padStart(2, '0');
+  }
+
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+}
+</script>
+{% endblock %}

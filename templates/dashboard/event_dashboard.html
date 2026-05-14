@@ -1,0 +1,308 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ event.name }} — Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { background: #F5F4F1; }
+  .dash-wrap { display: flex; min-height: 100vh; }
+
+  .sidebar { width:260px; flex-shrink:0; background:#0D0D0D; padding:28px 0; position:fixed; top:0; left:0; bottom:0; z-index:50; display:flex; flex-direction:column; }
+  .sidebar-logo { padding:0 28px 32px; font-family:'Cormorant Garamond',serif; font-size:22px; color:white; border-bottom:1px solid rgba(201,169,110,0.15); margin-bottom:24px; }
+  .sidebar-logo span { color:var(--champagne); }
+  .sidebar-nav { list-style:none; flex:1; }
+  .sidebar-nav li a { display:flex; align-items:center; gap:12px; padding:12px 28px; font-size:13px; color:rgba(255,255,255,0.45); text-decoration:none; transition:all 0.2s; border-left:2px solid transparent; }
+  .sidebar-nav li a:hover { color:white; background:rgba(255,255,255,0.04); }
+  .sidebar-nav li a.active { color:var(--champagne); border-left-color:var(--champagne); background:rgba(201,169,110,0.06); }
+  .sidebar-nav li a i { font-size:18px; }
+
+  .dash-main { margin-left:260px; flex:1; padding:40px; }
+
+  /* Event header */
+  .event-dash-header {
+    background: #0D0D0D; border-radius:20px; padding:36px 40px;
+    margin-bottom:32px; display:flex; align-items:center; gap:32px;
+    border:1px solid rgba(201,169,110,0.15);
+  }
+  .event-dash-emoji { font-size:48px; }
+  .event-dash-info { flex:1; }
+  .event-dash-info h1 { font-family:'Cormorant Garamond',serif; font-size:36px; color:white; font-weight:400; margin-bottom:6px; }
+  .event-dash-meta { font-size:13px; color:rgba(255,255,255,0.4); }
+  .event-dash-status {
+    padding:6px 16px; border-radius:100px; font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    background:rgba(201,169,110,0.15); color:var(--champagne); border:1px solid rgba(201,169,110,0.3);
+  }
+
+  /* Metrics */
+  .event-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:16px; margin-bottom:32px; }
+  .emetric { background:white; border-radius:14px; padding:24px; border:1px solid rgba(0,0,0,0.06); }
+  .emetric-num { font-family:'Cormorant Garamond',serif; font-size:36px; color:#1A1A1A; font-weight:300; }
+  .emetric-label { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  .emetric-icon { font-size:18px; color:var(--champagne); margin-bottom:12px; }
+
+  /* QR Section */
+  .qr-card {
+    background:white; border-radius:20px; padding:36px; text-align:center;
+    border:1px solid rgba(0,0,0,0.06); box-shadow:0 4px 20px rgba(0,0,0,0.05);
+  }
+  .qr-card h3 { font-family:'Cormorant Garamond',serif; font-size:24px; margin-bottom:8px; }
+  .qr-card p { font-size:13px; color:var(--text-muted); margin-bottom:24px; }
+  .qr-placeholder {
+    width:180px; height:180px; margin:0 auto 24px;
+    background:linear-gradient(135deg,#f0e6d0,#d4b07a);
+    border-radius:16px; display:flex; align-items:center; justify-content:center;
+    font-size:64px; border:4px solid var(--champagne-light);
+  }
+  .qr-url {
+    font-size:12px; color:var(--champagne); background:var(--champagne-pale);
+    padding:10px 16px; border-radius:8px; border:1px solid var(--border);
+    margin-bottom:20px; word-break:break-all; font-family:monospace;
+  }
+
+  /* Media management */
+  .media-section { margin-top:32px; }
+  .media-filter-bar { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; align-items:center; }
+  .mfilter {
+    padding:7px 16px; background:white; border:1px solid rgba(0,0,0,0.1);
+    border-radius:100px; font-size:12px; cursor:pointer; color:#5A5A5A;
+    transition:all 0.2s;
+  }
+  .mfilter.active { background:#1A1A1A; color:white; border-color:#1A1A1A; }
+
+  .media-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+  .media-card {
+    border-radius:14px; overflow:hidden; position:relative;
+    background:rgba(0,0,0,0.04); border:1px solid rgba(0,0,0,0.06);
+    aspect-ratio:1;
+  }
+  .media-card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .media-card-overlay {
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0); transition:background 0.2s;
+    display:flex; align-items:flex-end; padding:10px;
+  }
+  .media-card:hover .media-card-overlay { background:rgba(0,0,0,0.5); }
+  .media-card-actions {
+    display:flex; gap:6px; opacity:0; transition:opacity 0.2s; width:100%;
+  }
+  .media-card:hover .media-card-actions { opacity:1; }
+  .maction {
+    padding:5px 10px; border-radius:8px; font-size:11px;
+    border:none; cursor:pointer; display:flex; align-items:center; gap:4px;
+    color:white; backdrop-filter:blur(10px);
+  }
+  .maction-approve { background:rgba(76,175,80,0.7); }
+  .maction-reject { background:rgba(255,152,0,0.7); }
+  .maction-delete { background:rgba(244,67,54,0.7); }
+
+  .media-status-badge {
+    position:absolute; top:8px; right:8px;
+    padding:3px 8px; border-radius:100px; font-size:9px; letter-spacing:1px; text-transform:uppercase;
+  }
+  .status-pendente { background:rgba(255,152,0,0.9); color:white; }
+  .status-aprovado { background:rgba(76,175,80,0.9); color:white; }
+  .status-rejeitado { background:rgba(244,67,54,0.9); color:white; }
+
+  .two-col { display:grid; grid-template-columns:1fr 280px; gap:24px; }
+
+  @media (max-width:1100px) {
+    .two-col { grid-template-columns:1fr; }
+    .qr-card { order:-1; }
+  }
+  @media (max-width:900px) {
+    .sidebar { display:none; }
+    .dash-main { margin-left:0; padding:20px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% with hide_nav=True %}{% endwith %}
+
+<div class="dash-wrap">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Memórias<span>✦</span></div>
+    <ul class="sidebar-nav">
+      <li><a href="/dashboard/"><i class="ti ti-arrow-left"></i> Voltar</a></li>
+      <li><a href="#" class="active"><i class="ti ti-layout-dashboard"></i> Visão Geral</a></li>
+      <li><a href="/galeria/{{ event.slug }}/"><i class="ti ti-photo"></i> Ver Galeria</a></li>
+      <li><a href="/galeria/{{ event.slug }}/slideshow/" target="_blank"><i class="ti ti-device-tv"></i> Slideshow TV</a></li>
+      <li><a href="/e/{{ event.slug }}/qrcode/"><i class="ti ti-qrcode"></i> Baixar QR Code</a></li>
+      <li><a href="/upload/{{ event.slug }}/"><i class="ti ti-external-link"></i> Página de Upload</a></li>
+    </ul>
+  </aside>
+
+  <main class="dash-main">
+    <!-- Event Header -->
+    <div class="event-dash-header">
+      <div class="event-dash-emoji">
+        {% if event.event_type == 'casamento' %}💍{% elif event.event_type == 'aniversario' %}🎂{% elif event.event_type == 'formatura' %}🎓{% else %}🎉{% endif %}
+      </div>
+      <div class="event-dash-info">
+        <h1>{{ event.name }}</h1>
+        <p class="event-dash-meta">
+          <i class="ti ti-calendar"></i> {{ event.date|date:"d/m/Y" }}
+          {% if event.venue %} &middot; {{ event.venue }}{% endif %}
+        </p>
+      </div>
+      <span class="event-dash-status">{{ event.get_status_display }}</span>
+    </div>
+
+    <!-- Metrics -->
+    <div class="event-metrics">
+      <div class="emetric">
+        <div class="emetric-icon"><i class="ti ti-photo"></i></div>
+        <div class="emetric-num">{{ photos }}</div>
+        <div class="emetric-label">Fotos</div>
+      </div>
+      <div class="emetric">
+        <div class="emetric-icon"><i class="ti ti-video"></i></div>
+        <div class="emetric-num">{{ videos }}</div>
+        <div class="emetric-label">Vídeos</div>
+      </div>
+      <div class="emetric">
+        <div class="emetric-icon"><i class="ti ti-clock"></i></div>
+        <div class="emetric-num">{{ pending }}</div>
+        <div class="emetric-label">Pendentes</div>
+      </div>
+      <div class="emetric">
+        <div class="emetric-icon"><i class="ti ti-database"></i></div>
+        <div class="emetric-num">{{ storage_mb }}MB</div>
+        <div class="emetric-label">Armazenamento</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Media Management -->
+      <div class="media-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <h2 style="font-size:20px;font-weight:500;">Gerenciar Mídia</h2>
+          <span style="font-size:13px;color:var(--text-muted);">{{ total }} total</span>
+        </div>
+
+        <div class="media-filter-bar">
+          <button class="mfilter active" onclick="filterMedia('all', this)">Todos ({{ total }})</button>
+          <button class="mfilter" onclick="filterMedia('pendente', this)">Pendentes ({{ pending }})</button>
+          <button class="mfilter" onclick="filterMedia('aprovado', this)">Aprovados ({{ approved }})</button>
+        </div>
+
+        <div class="media-grid" id="media-grid">
+          {% for item in media %}
+          <div class="media-card" id="card-{{ item.id }}" data-status="{{ item.status }}">
+            {% if item.thumb_url or item.cloudinary_url %}
+            <img src="{{ item.thumb_url|default:item.cloudinary_url }}" alt="" loading="lazy">
+            {% else %}
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:32px;background:var(--champagne-pale);">
+              {% if item.is_video %}🎬{% else %}📷{% endif %}
+            </div>
+            {% endif %}
+
+            <span class="media-status-badge status-{{ item.status }}">{{ item.get_status_display }}</span>
+
+            <div class="media-card-overlay">
+              <div class="media-card-actions">
+                {% if item.status == 'pendente' %}
+                <button class="maction maction-approve" onclick="mediaAction('{{ item.id }}', 'aprovar')">
+                  <i class="ti ti-check"></i>
+                </button>
+                <button class="maction maction-reject" onclick="mediaAction('{{ item.id }}', 'rejeitar')">
+                  <i class="ti ti-x"></i>
+                </button>
+                {% endif %}
+                <button class="maction maction-delete" onclick="mediaAction('{{ item.id }}', 'excluir')">
+                  <i class="ti ti-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted);">
+            <div style="font-size:40px;margin-bottom:16px;opacity:0.3;">📸</div>
+            <p>Nenhuma mídia ainda. Compartilhe o QR Code com seus convidados!</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- QR Code + Upload Link -->
+      <div>
+        <div class="qr-card">
+          <h3>QR Code do Evento</h3>
+          <p>Convidados escaneiam e enviam fotos</p>
+          <div class="qr-placeholder">
+            <i class="ti ti-qrcode" style="font-size:64px;color:var(--champagne);"></i>
+          </div>
+          <div class="qr-url">{{ upload_url }}</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <a href="/e/{{ event.slug }}/qrcode/" class="btn btn-gold btn-sm" style="justify-content:center;">
+              <i class="ti ti-download"></i> Baixar QR Code PNG
+            </a>
+            <button class="btn btn-outline btn-sm" style="justify-content:center;" onclick="copyUrl()">
+              <i class="ti ti-copy"></i> Copiar Link
+            </button>
+          </div>
+        </div>
+
+        <!-- Category breakdown -->
+        <div style="background:white;border-radius:16px;padding:24px;margin-top:16px;border:1px solid rgba(0,0,0,0.06);">
+          <h3 style="font-size:15px;font-weight:500;margin-bottom:16px;">Por Categoria</h3>
+          {% for cat in by_category %}
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.05);">
+            <span style="font-size:13px;">{{ cat.category }}</span>
+            <span style="font-size:13px;font-weight:500;">{{ cat.count }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const SLUG = '{{ event.slug }}';
+
+function filterMedia(status, btn) {
+  document.querySelectorAll('.mfilter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.media-card').forEach(card => {
+    card.style.display = (status === 'all' || card.dataset.status === status) ? '' : 'none';
+  });
+}
+
+async function mediaAction(mediaId, action) {
+  const confirm_actions = { excluir: 'Excluir esta mídia?' };
+  if (confirm_actions[action] && !confirm(confirm_actions[action])) return;
+
+  try {
+    const resp = await fetch(`/dashboard/media/${mediaId}/${action}/`, { method: 'POST' });
+    const data = await resp.json();
+    if (data.success) {
+      const card = document.getElementById(`card-${mediaId}`);
+      if (action === 'excluir') {
+        card.remove();
+        showToast('Mídia excluída', 'success');
+      } else {
+        const badge = card.querySelector('.media-status-badge');
+        if (action === 'aprovar') {
+          card.dataset.status = 'aprovado';
+          badge.className = 'media-status-badge status-aprovado';
+          badge.textContent = 'Aprovado';
+          card.querySelectorAll('.maction-approve,.maction-reject').forEach(b => b.remove());
+          showToast('Aprovado!', 'success');
+        } else {
+          card.dataset.status = 'rejeitado';
+          badge.className = 'media-status-badge status-rejeitado';
+          badge.textContent = 'Rejeitado';
+          showToast('Rejeitado', 'success');
+        }
+      }
+    }
+  } catch (e) { showToast('Erro na operação', 'error'); }
+}
+
+function copyUrl() {
+  navigator.clipboard.writeText('{{ upload_url }}').then(() => {
+    showToast('Link copiado!', 'success');
+  });
+}
+</script>
+{% endblock %}

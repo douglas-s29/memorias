@@ -1,0 +1,393 @@
+{% extends 'base/base.html' %}
+{% block title %}Memórias — Plataforma Premium de Fotos para Eventos{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+    position: relative; overflow: hidden;
+    background: var(--cream);
+  }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(201,169,110,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 80% 80%, rgba(201,169,110,0.05) 0%, transparent 70%);
+  }
+  .hero-content { position: relative; z-index: 1; max-width: 800px; }
+  .hero-eyebrow {
+    font-family: var(--font-sans); font-size: 11px; letter-spacing: 4px;
+    text-transform: uppercase; color: var(--champagne); margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: ''; width: 40px; height: 1px; background: var(--champagne-light);
+  }
+  .hero-title {
+    font-family: var(--font-serif); font-weight: 300;
+    font-size: clamp(52px, 8vw, 88px); line-height: 1.0;
+    color: var(--obsidian); margin-bottom: 28px;
+  }
+  .hero-title em { font-style: italic; color: var(--champagne); }
+  .hero-subtitle {
+    font-family: var(--font-sans); font-weight: 300; font-size: 18px;
+    color: var(--text-secondary); max-width: 520px; margin: 0 auto 48px;
+    line-height: 1.7;
+  }
+  .hero-cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* Floating photos demo */
+  .hero-photos {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-width: 900px; margin: 80px auto 0;
+    padding: 0 24px;
+  }
+  .hero-photo {
+    border-radius: 12px; overflow: hidden; aspect-ratio: 1;
+    background: linear-gradient(135deg, #e8d5b0 0%, #c9a96e 100%);
+    position: relative;
+  }
+  .hero-photo:nth-child(2) { aspect-ratio: 1/1.4; margin-top: -40px; }
+  .hero-photo:nth-child(3) { margin-top: -20px; }
+  .hero-photo-inner {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; opacity: 0.6;
+  }
+  .photo-placeholder {
+    width: 100%; height: 100%; object-fit: cover;
+    background: linear-gradient(135deg, #f0e6d0, #d4b07a);
+  }
+
+  /* SECTION: Como Funciona */
+  .section { padding: 120px 24px; }
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+    color: var(--champagne); margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: clamp(36px, 5vw, 56px);
+    color: var(--obsidian); margin-bottom: 16px;
+  }
+  .section-sub {
+    font-size: 16px; color: var(--text-secondary); max-width: 480px;
+  }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; margin-top: 72px; }
+  .step {
+    padding: 40px 36px; background: white; border-radius: var(--radius-lg);
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .step:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); }
+  .step-num {
+    font-family: var(--font-serif); font-size: 80px; font-weight: 300;
+    color: var(--champagne-pale); position: absolute; top: 16px; right: 24px;
+    line-height: 1; user-select: none;
+  }
+  .step-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--champagne-pale); border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin-bottom: 24px; color: var(--champagne);
+  }
+  .step h3 { font-family: var(--font-serif); font-size: 26px; margin-bottom: 12px; color: var(--obsidian); }
+  .step p { font-size: 14px; line-height: 1.7; }
+
+  /* Events showcase */
+  .events-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    margin-top: 64px;
+  }
+  .event-card {
+    border-radius: var(--radius-lg); overflow: hidden;
+    position: relative; aspect-ratio: 4/5; cursor: pointer;
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .event-card:hover { transform: scale(1.02); }
+  .event-card-bg {
+    width: 100%; height: 100%; object-fit: cover;
+    background: linear-gradient(160deg, #2d2d2d 0%, #1a1a1a 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+  }
+  .event-card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 28px;
+  }
+  .event-card-type {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--champagne); margin-bottom: 8px;
+  }
+  .event-card-name {
+    font-family: var(--font-serif); font-size: 26px; color: white;
+    font-weight: 400; line-height: 1.2;
+  }
+  .event-card-count { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 6px; }
+
+  /* Planos */
+  .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 64px; }
+  .plan-card {
+    background: white; border-radius: var(--radius-xl); padding: 48px 36px;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .plan-card:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); }
+  .plan-card.featured {
+    background: var(--obsidian); color: white;
+    border-color: var(--champagne);
+  }
+  .plan-card.featured .plan-price, .plan-card.featured h3 { color: white; }
+  .plan-card.featured p, .plan-card.featured .plan-feature { color: rgba(255,255,255,0.7); }
+  .plan-badge {
+    position: absolute; top: 24px; right: 24px;
+    background: var(--champagne); color: white;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 100px;
+  }
+  .plan-name { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--champagne); margin-bottom: 16px; }
+  .plan-card h3 { font-family: var(--font-serif); font-size: 32px; margin-bottom: 8px; color: var(--obsidian); }
+  .plan-price {
+    display: flex; align-items: baseline; gap: 4px; margin-bottom: 32px;
+  }
+  .plan-price-currency { font-size: 18px; color: var(--text-secondary); }
+  .plan-price-amount { font-family: var(--font-serif); font-size: 56px; font-weight: 300; color: var(--obsidian); }
+  .plan-price-period { font-size: 14px; color: var(--text-muted); }
+  .plan-features { list-style: none; margin-bottom: 40px; }
+  .plan-feature {
+    padding: 10px 0; font-size: 14px; color: var(--text-secondary);
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+  }
+  .plan-feature i { color: var(--champagne); font-size: 16px; }
+
+  /* CTA Section */
+  .cta-section {
+    padding: 120px 24px;
+    background: var(--obsidian);
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .cta-section::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 50% 80% at 50% 50%, rgba(201,169,110,0.12) 0%, transparent 70%);
+  }
+  .cta-section h2 { color: white; font-size: clamp(40px, 6vw, 72px); position: relative; z-index: 1; margin-bottom: 16px; }
+  .cta-section p { color: rgba(255,255,255,0.5); position: relative; z-index: 1; font-size: 18px; margin-bottom: 48px; }
+
+  /* Footer */
+  footer {
+    padding: 48px 40px; background: #080808; color: rgba(255,255,255,0.35);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    font-size: 13px;
+  }
+  footer a { color: var(--champagne); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .events-grid { grid-template-columns: 1fr 1fr; }
+    .plans-grid { grid-template-columns: 1fr; }
+    .hero-photos { grid-template-columns: repeat(2, 1fr); }
+    .hero-photo:nth-child(2) { margin-top: 0; }
+    .hero-photo:nth-child(3) { margin-top: 0; }
+  }
+  @media (max-width: 600px) {
+    .events-grid { grid-template-columns: 1fr; }
+    .hero-photos { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow animate-in">Plataforma Premium de Eventos</div>
+    <h1 class="hero-title animate-in delay-1">
+      Cada Momento<br><em>Guardado</em> Para<br>Sempre
+    </h1>
+    <p class="hero-subtitle animate-in delay-2">
+      Seus convidados fotografam, você recebe. Simples assim. Uma experiência de luxo para eventos inesquecíveis.
+    </p>
+    <div class="hero-cta animate-in delay-3">
+      <a href="/accounts/register/" class="btn btn-gold">
+        <i class="ti ti-camera"></i> Criar Meu Evento
+      </a>
+      <a href="#como-funciona" class="btn btn-outline">
+        <i class="ti ti-play"></i> Ver Como Funciona
+      </a>
+    </div>
+  </div>
+
+  <!-- Sample gallery mosaic -->
+  <div class="hero-photos animate-in delay-4">
+    {% for emoji in emojis_list %}
+    <div class="hero-photo">
+      <div class="hero-photo-inner">{{ emoji }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- COMO FUNCIONA -->
+<section class="section" id="como-funciona" style="background: white;">
+  <div class="section-inner">
+    <p class="section-label">Como Funciona</p>
+    <h2 class="section-title">Simples como<br><em>deve ser</em></h2>
+    <p class="section-sub">Três passos para transformar seu evento em uma galeria viva de memórias.</p>
+
+    <div class="steps">
+      <div class="step">
+        <span class="step-num">01</span>
+        <div class="step-icon"><i class="ti ti-calendar-event"></i></div>
+        <h3>Crie o Evento</h3>
+        <p>Personalize com o nome, data, foto de capa e mensagem para seus convidados. Em minutos está pronto.</p>
+      </div>
+      <div class="step">
+        <span class="step-num">02</span>
+        <div class="step-icon"><i class="ti ti-qrcode"></i></div>
+        <h3>Espalhe o QR Code</h3>
+        <p>Imprima nas mesas, coloque nos convites ou projete na tela. Seus convidados escaneiam e já podem enviar.</p>
+      </div>
+      <div class="step">
+        <span class="step-num">03</span>
+        <div class="step-icon"><i class="ti ti-photo-heart"></i></div>
+        <h3>Receba as Memórias</h3>
+        <p>As fotos chegam em tempo real na sua galeria. Depois, baixe tudo em alta resolução com um clique.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EVENTOS -->
+<section class="section" id="eventos">
+  <div class="section-inner">
+    <p class="section-label">Para Toda Ocasião</p>
+    <h2 class="section-title">Feito para os<br>momentos que <em>importam</em></h2>
+
+    <div class="events-grid">
+      <div class="event-card">
+        <div class="event-card-bg">💍</div>
+        <div class="event-card-overlay">
+          <p class="event-card-type">Casamento</p>
+          <h3 class="event-card-name">Ana & Bruno</h3>
+          <p class="event-card-count">847 fotos enviadas</p>
+        </div>
+      </div>
+      <div class="event-card">
+        <div class="event-card-bg" style="background: linear-gradient(160deg, #3d2d4d 0%, #1a1a3a 100%);">🎓</div>
+        <div class="event-card-overlay">
+          <p class="event-card-type">Formatura</p>
+          <h3 class="event-card-name">Turma 2024</h3>
+          <p class="event-card-count">1.203 fotos enviadas</p>
+        </div>
+      </div>
+      <div class="event-card">
+        <div class="event-card-bg" style="background: linear-gradient(160deg, #2d1d3d 0%, #1a0d1a 100%);">🎂</div>
+        <div class="event-card-overlay">
+          <p class="event-card-type">Aniversário</p>
+          <h3 class="event-card-name">50 Anos da Marina</h3>
+          <p class="event-card-count">542 fotos enviadas</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANOS -->
+<section class="section" id="planos" style="background: var(--mist);">
+  <div class="section-inner">
+    <p class="section-label" style="text-align:center;">Planos</p>
+    <h2 class="section-title" style="text-align:center;">Escolha o plano<br>do seu <em>evento</em></h2>
+
+    <div class="plans-grid">
+      <!-- Básico -->
+      <div class="plan-card">
+        <p class="plan-name">Básico</p>
+        <h3>Essencial</h3>
+        <div class="plan-price">
+          <span class="plan-price-currency">R$</span>
+          <span class="plan-price-amount">97</span>
+          <span class="plan-price-period">/evento</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature"><i class="ti ti-check"></i> 1 evento</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 200 fotos</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 5GB de armazenamento</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> QR Code personalizado</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Galeria em tempo real</li>
+        </ul>
+        <a href="/accounts/register/" class="btn btn-outline" style="width:100%; justify-content:center;">Começar Agora</a>
+      </div>
+
+      <!-- Premium (featured) -->
+      <div class="plan-card featured">
+        <span class="plan-badge">Mais Popular</span>
+        <p class="plan-name">Premium</p>
+        <h3>Completo</h3>
+        <div class="plan-price">
+          <span class="plan-price-currency" style="color:rgba(255,255,255,0.5)">R$</span>
+          <span class="plan-price-amount">197</span>
+          <span class="plan-price-period" style="color:rgba(255,255,255,0.4)">/evento</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature"><i class="ti ti-check"></i> 3 eventos</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 1.000 fotos e vídeos</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 20GB de armazenamento</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Slideshow para TV</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Download em alta resolução</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Aprovação de mídia</li>
+        </ul>
+        <a href="/accounts/register/" class="btn btn-gold" style="width:100%; justify-content:center;">Escolher Premium</a>
+      </div>
+
+      <!-- Luxo -->
+      <div class="plan-card">
+        <p class="plan-name">Luxo</p>
+        <h3>Ilimitado</h3>
+        <div class="plan-price">
+          <span class="plan-price-currency">R$</span>
+          <span class="plan-price-amount">397</span>
+          <span class="plan-price-period">/evento</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature"><i class="ti ti-check"></i> 10 eventos</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 5.000 fotos e vídeos</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> 100GB de armazenamento</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Domínio personalizado</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> Suporte prioritário</li>
+          <li class="plan-feature"><i class="ti ti-check"></i> IA para melhores momentos</li>
+        </ul>
+        <a href="/accounts/register/" class="btn btn-dark" style="width:100%; justify-content:center;">Escolher Luxo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>Pronto para criar<br><em>memórias eternas?</em></h2>
+  <p>Junte-se a centenas de casais e organizadores que confiam no Memórias</p>
+  <a href="/accounts/register/" class="btn btn-gold" style="font-size:14px; padding:18px 48px;">
+    <i class="ti ti-sparkles"></i> Criar Meu Primeiro Evento
+  </a>
+</section>
+
+<footer>
+  <div>
+    <span style="font-family:'Cormorant Garamond',serif; font-size:20px; color:rgba(255,255,255,0.6)">Memórias✦</span>
+  </div>
+  <div>© 2025 Memórias. Todos os direitos reservados.</div>
+  <div style="display:flex; gap:24px;">
+    <a href="#">Privacidade</a>
+    <a href="#">Termos</a>
+    <a href="#">Contato</a>
+  </div>
+</footer>
+{% endblock %}

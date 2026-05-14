@@ -1,0 +1,367 @@
+{% extends 'base/base.html' %}
+{% block title %}Galeria — {{ event.name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { background: #0D0D0D; }
+
+  .gallery-header {
+    padding: 80px 24px 40px;
+    text-align: center; position: relative;
+    border-bottom: 1px solid rgba(201,169,110,0.12);
+  }
+  .gallery-event-name {
+    font-family: var(--font-serif); font-size: clamp(36px, 6vw, 64px);
+    color: white; font-weight: 300; margin-bottom: 8px;
+  }
+  .gallery-meta { font-size: 13px; color: rgba(255,255,255,0.35); margin-bottom: 32px; }
+
+  /* Category filter */
+  .filter-bar {
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    padding: 24px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(20px); background: rgba(13,13,13,0.85);
+  }
+  .filter-btn {
+    padding: 8px 20px; background: transparent;
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 100px;
+    color: rgba(255,255,255,0.45); font-family: var(--font-sans); font-size: 12px;
+    cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-block;
+  }
+  .filter-btn:hover { border-color: rgba(201,169,110,0.4); color: var(--champagne); }
+  .filter-btn.active {
+    background: rgba(201,169,110,0.15); border-color: var(--champagne);
+    color: var(--champagne);
+  }
+
+  /* Stats row */
+  .gallery-stats {
+    display: flex; justify-content: center; gap: 40px;
+    padding: 24px; flex-wrap: wrap;
+  }
+  .gstat { text-align: center; }
+  .gstat-num { font-family: var(--font-serif); font-size: 32px; color: white; font-weight: 300; }
+  .gstat-label { font-size: 10px; color: rgba(255,255,255,0.3); letter-spacing: 2px; text-transform: uppercase; }
+
+  /* Masonry grid */
+  .gallery-grid {
+    columns: 3 280px; gap: 6px;
+    padding: 6px;
+  }
+  .gallery-item {
+    break-inside: avoid; margin-bottom: 6px;
+    position: relative; cursor: pointer; border-radius: 8px; overflow: hidden;
+    background: rgba(255,255,255,0.04);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  .gallery-item:hover { transform: scale(1.01); }
+  .gallery-item img {
+    width: 100%; display: block; object-fit: cover;
+    transition: opacity 0.3s;
+  }
+  .gallery-item video { width: 100%; display: block; }
+  .gallery-item-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%);
+    opacity: 0; transition: opacity 0.3s;
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;
+  }
+  .gallery-item:hover .gallery-item-overlay { opacity: 1; }
+  .gallery-item-name { font-size: 12px; color: white; font-weight: 400; }
+  .gallery-item-actions {
+    display: flex; gap: 8px; margin-top: 8px;
+  }
+  .item-action-btn {
+    padding: 6px 12px; background: rgba(255,255,255,0.15);
+    border: none; border-radius: 100px; color: white; cursor: pointer;
+    font-size: 11px; display: flex; align-items: center; gap: 4px;
+    backdrop-filter: blur(10px); transition: background 0.2s;
+  }
+  .item-action-btn:hover { background: rgba(255,255,255,0.25); }
+  .item-action-btn.liked { background: rgba(201,169,110,0.3); color: var(--champagne); }
+
+  /* Video badge */
+  .video-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.6); color: white; padding: 4px 10px;
+    border-radius: 100px; font-size: 10px; letter-spacing: 1px;
+    backdrop-filter: blur(10px); display: flex; align-items: center; gap: 4px;
+  }
+
+  /* Live indicator */
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(201,169,110,0.1); border: 1px solid rgba(201,169,110,0.3);
+    color: var(--champagne); padding: 4px 14px; border-radius: 100px;
+    font-size: 11px; letter-spacing: 1px; margin-bottom: 16px;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--champagne);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.3; }
+  }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.95); display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-close {
+    position: absolute; top: 24px; right: 24px;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lightbox-img {
+    max-width: 95vw; max-height: 85vh; object-fit: contain;
+    border-radius: 8px;
+  }
+  .lightbox-caption {
+    margin-top: 16px; font-family: var(--font-serif); font-size: 16px;
+    color: rgba(255,255,255,0.5); text-align: center;
+  }
+  .lightbox-actions {
+    margin-top: 16px; display: flex; gap: 12px;
+  }
+  .lightbox-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .lightbox-nav:hover { background: rgba(255,255,255,0.2); }
+  .lightbox-prev { left: 16px; }
+  .lightbox-next { right: 16px; }
+
+  /* Empty state */
+  .gallery-empty {
+    text-align: center; padding: 80px 24px;
+  }
+  .gallery-empty-icon {
+    font-size: 48px; margin-bottom: 24px; opacity: 0.3;
+  }
+  .gallery-empty h3 { font-family: var(--font-serif); font-size: 28px; color: white; margin-bottom: 12px; }
+  .gallery-empty p { color: rgba(255,255,255,0.35); }
+
+  /* Upload CTA bar */
+  .gallery-cta-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    padding: 16px 24px; backdrop-filter: blur(20px);
+    background: rgba(13,13,13,0.9); border-top: 1px solid rgba(201,169,110,0.15);
+    display: flex; gap: 12px; justify-content: center;
+  }
+
+  @media (max-width: 600px) {
+    .gallery-grid { columns: 2 140px; }
+    .gallery-stats { gap: 24px; }
+    .lightbox-nav { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div style="min-height:100vh; padding-bottom: 80px;">
+  <!-- Header -->
+  <div class="gallery-header">
+    <div class="live-badge">
+      <div class="live-dot"></div> Ao Vivo
+    </div>
+    <h1 class="gallery-event-name">{{ event.name }}</h1>
+    <p class="gallery-meta">
+      <i class="ti ti-calendar"></i> {{ event.date|date:"d \d\e F \d\e Y" }}
+      {% if event.venue %} &middot; {{ event.venue }}{% endif %}
+    </p>
+
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <a href="/upload/{{ event.slug }}/" class="btn btn-gold btn-sm">
+        <i class="ti ti-camera"></i> Enviar Fotos
+      </a>
+      <a href="/galeria/{{ event.slug }}/slideshow/" class="btn btn-outline btn-sm" target="_blank">
+        <i class="ti ti-device-tv"></i> Slideshow
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="gallery-stats">
+    <div class="gstat">
+      <div class="gstat-num" id="total-count">{{ total }}</div>
+      <div class="gstat-label">Memórias</div>
+    </div>
+    <div class="gstat">
+      <div class="gstat-num">{{ event.media.all|length }}</div>
+      <div class="gstat-label">Convidados</div>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-bar">
+    {% for cat_key, cat_name in categories %}
+    <a href="?category={{ cat_key }}" class="filter-btn {% if current_category == cat_key %}active{% endif %}">
+      {{ cat_name }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Gallery Grid -->
+  <div class="gallery-grid" id="gallery-grid">
+    {% for item in media %}
+    <div class="gallery-item" data-id="{{ item.id }}" data-url="{{ item.cloudinary_url }}"
+         data-type="{{ item.media_type }}" data-name="{{ item.uploader_name }}"
+         data-likes="{{ item.likes_count }}"
+         onclick="openLightbox('{{ item.cloudinary_url }}', '{{ item.uploader_name }}', '{{ item.id }}', '{{ item.media_type }}')">
+
+      {% if item.is_photo %}
+        <img src="{{ item.thumb_url|default:item.cloudinary_url }}" alt="Foto de {{ item.uploader_name|default:'Convidado' }}"
+             loading="lazy" style="min-height:120px;">
+      {% else %}
+        <div class="preview-video" style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:rgba(201,169,110,0.1)">
+          <i class="ti ti-player-play" style="font-size:36px;color:var(--champagne);"></i>
+        </div>
+        <div class="video-badge"><i class="ti ti-video"></i> Vídeo</div>
+      {% endif %}
+
+      <div class="gallery-item-overlay">
+        {% if item.uploader_name %}<div class="gallery-item-name">{{ item.uploader_name }}</div>{% endif %}
+        <div class="gallery-item-actions">
+          {% if event.allow_likes %}
+          <button class="item-action-btn like-btn" data-id="{{ item.id }}"
+                  onclick="event.stopPropagation(); toggleLike('{{ item.id }}', this)">
+            <i class="ti ti-heart"></i> <span class="like-count">{{ item.likes_count }}</span>
+          </button>
+          {% endif %}
+          {% if event.allow_download %}
+          <a href="{{ item.cloudinary_url }}" download class="item-action-btn"
+             onclick="event.stopPropagation()">
+            <i class="ti ti-download"></i>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="gallery-empty" style="grid-column:1/-1">
+      <div class="gallery-empty-icon">📸</div>
+      <h3>Ainda sem fotos</h3>
+      <p>Seja o primeiro a compartilhar um momento especial!</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()"><i class="ti ti-x"></i></button>
+  <button class="lightbox-nav lightbox-prev" onclick="navigateLightbox(-1)"><i class="ti ti-chevron-left"></i></button>
+  <button class="lightbox-nav lightbox-next" onclick="navigateLightbox(1)"><i class="ti ti-chevron-right"></i></button>
+  <img class="lightbox-img" id="lightbox-img" src="" alt="">
+  <p class="lightbox-caption" id="lightbox-caption"></p>
+  <div class="lightbox-actions" id="lightbox-actions"></div>
+</div>
+
+<!-- Bottom CTA -->
+<div class="gallery-cta-bar">
+  <a href="/upload/{{ event.slug }}/" class="btn btn-gold" style="flex:1;max-width:300px;justify-content:center;">
+    <i class="ti ti-camera"></i> Enviar Minhas Fotos
+  </a>
+</div>
+
+<script>
+const galleryItems = Array.from(document.querySelectorAll('.gallery-item'));
+let currentIdx = 0;
+
+function openLightbox(url, name, id, type) {
+  if (type === 'video') return; // Could handle video separately
+  const lb = document.getElementById('lightbox');
+  document.getElementById('lightbox-img').src = url;
+  document.getElementById('lightbox-caption').textContent = name ? `📸 ${name}` : '';
+  currentIdx = galleryItems.findIndex(el => el.dataset.id === id);
+  lb.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function navigateLightbox(dir) {
+  currentIdx = (currentIdx + dir + galleryItems.length) % galleryItems.length;
+  const item = galleryItems[currentIdx];
+  document.getElementById('lightbox-img').src = item.dataset.url;
+  document.getElementById('lightbox-caption').textContent =
+    item.dataset.name ? `📸 ${item.dataset.name}` : '';
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') navigateLightbox(-1);
+  if (e.key === 'ArrowRight') navigateLightbox(1);
+});
+
+// Like toggle
+async function toggleLike(mediaId, btn) {
+  try {
+    const resp = await fetch(`/upload/like/${mediaId}/`, { method: 'POST' });
+    const data = await resp.json();
+    const countEl = btn.querySelector('.like-count');
+    if (countEl) countEl.textContent = data.count;
+    btn.classList.toggle('liked', data.liked);
+  } catch (e) { console.error(e); }
+}
+
+// Real-time polling
+let lastId = null;
+async function pollGallery() {
+  try {
+    let url = `/galeria/{{ event.slug }}/api/`;
+    if (lastId) url += `?since=${lastId}`;
+
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (data.media && data.media.length > 0) {
+      const grid = document.getElementById('gallery-grid');
+      data.media.forEach(item => {
+        if (!document.querySelector(`[data-id="${item.id}"]`)) {
+          const el = createMediaElement(item);
+          grid.insertBefore(el, grid.firstChild);
+          lastId = item.id;
+        }
+      });
+      document.getElementById('total-count').textContent = data.total;
+    }
+  } catch (e) { /* silent fail */ }
+}
+
+function createMediaElement(item) {
+  const div = document.createElement('div');
+  div.className = 'gallery-item';
+  div.dataset.id = item.id;
+  div.dataset.url = item.url;
+  div.dataset.type = item.type;
+  div.dataset.name = item.uploader_name || '';
+  div.style.animation = 'fadeIn 0.5s ease';
+  div.onclick = () => openLightbox(item.url, item.uploader_name, item.id, item.type);
+
+  if (item.type === 'foto') {
+    div.innerHTML = `<img src="${item.thumbnail || item.url}" loading="lazy" style="min-height:120px;" alt="Foto">`;
+  } else {
+    div.innerHTML = `<div style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:rgba(201,169,110,0.1)"><i class="ti ti-player-play" style="font-size:36px;color:var(--champagne)"></i></div>`;
+  }
+  return div;
+}
+
+// Poll every 8 seconds
+setInterval(pollGallery, 8000);
+</script>
+{% endblock %}
